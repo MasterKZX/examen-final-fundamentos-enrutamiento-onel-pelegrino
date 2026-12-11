@@ -1,0 +1,146 @@
+PROYECTO FINAL — FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+ITLA | Marcos Guevara | Matrícula 2024-1952
+Equipo: SW3
+
+OBJETIVO
+Conectar servidores y estaciones de trabajo a las VLAN empresariales.
+
+ALCANCE
+Reconstrucción documentada de la configuración realizada o indicada hasta el paso 13 de la guía. No es una exportación de show running-config ni certifica que todos los comandos hayan sido aceptados o que la conectividad haya sido verificada.
+
+PROCESO DE CONFIGURACIÓN
+------------------------
+enable
+configure terminal
+hostname SW3
+banner motd #ACCESO RESTRINGIDO - Marcos Guevara - 2024-1952#
+
+vlan 2
+name Servidores
+exit
+
+vlan 3
+name Empleados
+exit
+
+vlan 4
+name Finanzas
+exit
+
+vlan 5
+name TI
+exit
+
+vlan 6
+name WIFI
+exit
+
+vlan 7
+name Nativa
+exit
+
+vlan 998
+name Parking-Lot
+exit
+
+interface vlan 5
+ip address 19.52.75.66 255.255.255.224
+no shutdown
+exit
+ip default-gateway 19.52.75.65
+
+interface range FastEthernet0/1 - 18
+switchport mode access
+switchport nonegotiate
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+ip dhcp snooping limit rate 15
+no shutdown
+exit
+
+interface range FastEthernet0/1 - 3
+description PUERTOS-SERVIDORES
+switchport access vlan 2
+ip arp inspection trust
+exit
+
+interface range FastEthernet0/4 - 8
+description PUERTOS-EMPLEADOS
+switchport access vlan 3
+exit
+
+interface range FastEthernet0/9 - 11
+description PUERTOS-FINANZAS
+switchport access vlan 4
+exit
+
+interface range FastEthernet0/12 - 13
+description PUERTOS-TI
+switchport access vlan 5
+exit
+
+interface range FastEthernet0/14 - 18
+description PUERTOS-WIFI
+switchport access vlan 6
+exit
+
+interface range GigabitEthernet0/1 - 2
+description ETHERCHANNEL-HACIA-SMC1
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+ip dhcp snooping trust
+ip arp inspection trust
+channel-group 2 mode active
+no shutdown
+exit
+
+interface Port-channel2
+description LACP-HACIA-SMC1
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+no shutdown
+exit
+
+ip dhcp snooping
+ip dhcp snooping vlan 2,3,4,5,6
+no ip dhcp snooping information option
+ip arp inspection vlan 2,3,4,5,6
+
+interface range FastEthernet0/19 - 24
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+end
+
+EXPLICACIÓN
+-----------
+1. Creé las VLAN según la tabla de puertos del mandato.
+2. Configuré IP de administración en VLAN 5.
+3. Asigné puertos de acceso y seguridad de dos MAC por puerto, sticky y shutdown.
+4. Configuré LACP grupo 2 hacia SMC1.
+5. Habilité DHCP Snooping y DAI; los puertos de servidores con IP fija se marcaron confiables únicamente para inspección ARP.
+6. Deshabilité los puertos no utilizados.
+
+OBSERVACIONES Y CORRECCIONES
+----------------------------
+Se corrigió el rechazo de ip dhcp snooping trust en Port-channel2 dejando la confianza en los enlaces físicos. Para producción conviene usar ACL ARP con las MAC reales de los servidores en vez de confiar en esos puertos; no se dispone de dichas MAC.
+
+COMPROBACIÓN RECOMENDADA (no certificada)
+-----------------------------------------
+show vlan brief
+show interfaces trunk
+show etherchannel summary
+show port-security
+show ip dhcp snooping
+show ip dhcp snooping binding
+show ip arp inspection

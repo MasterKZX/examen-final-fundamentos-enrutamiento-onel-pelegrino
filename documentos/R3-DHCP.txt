@@ -1,0 +1,126 @@
+PROYECTO FINAL — FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+ITLA | Marcos Guevara | Matrícula 2024-1952
+Equipo: R3-DHCP
+
+OBJETIVO
+Centralizar DHCP y enrutar el tráfico entre segmentos internos y el ISP.
+
+ALCANCE
+Reconstrucción documentada de la configuración realizada o indicada hasta el paso 13 de la guía. No es una exportación de show running-config ni certifica que todos los comandos hayan sido aceptados o que la conectividad haya sido verificada.
+
+PROCESO DE CONFIGURACIÓN
+------------------------
+enable
+configure terminal
+hostname R3-DHCP
+banner motd #ACCESO RESTRINGIDO - Marcos Guevara - 2024-1952#
+
+interface GigabitEthernet0/0/0
+description ENLACE-HACIA-R1
+ip address 19.52.75.101 255.255.255.252
+no shutdown
+exit
+
+interface GigabitEthernet0/1/0
+description ENLACE-HACIA-R2
+ip address 19.52.75.105 255.255.255.252
+no shutdown
+exit
+
+interface GigabitEthernet0/2/0
+description ENLACE-HACIA-SMC1
+ip address 19.52.75.97 255.255.255.252
+no shutdown
+exit
+
+interface GigabitEthernet0/3/0
+description ENLACE-HACIA-ISP
+ip address 209.165.200.225 255.255.255.248
+no shutdown
+exit
+
+service dhcp
+ip dhcp excluded-address 19.52.74.129 19.52.74.132
+ip dhcp excluded-address 19.52.74.1
+ip dhcp excluded-address 19.52.75.1
+ip dhcp excluded-address 19.52.75.65 19.52.75.66
+ip dhcp excluded-address 19.52.72.1 19.52.72.4
+ip dhcp excluded-address 19.52.64.1 19.52.64.3
+ip dhcp excluded-address 19.52.75.33 19.52.75.35
+ip dhcp excluded-address 19.52.75.113 19.52.75.117
+
+ip dhcp pool SERVIDORES
+network 19.52.74.128 255.255.255.128
+default-router 19.52.74.129
+dns-server 19.52.74.131
+exit
+
+ip dhcp pool EMPLEADOS
+network 19.52.74.0 255.255.255.128
+default-router 19.52.74.1
+dns-server 19.52.74.131
+exit
+
+ip dhcp pool FINANZAS
+network 19.52.75.0 255.255.255.224
+default-router 19.52.75.1
+dns-server 19.52.74.131
+exit
+
+ip dhcp pool TI
+network 19.52.75.64 255.255.255.224
+default-router 19.52.75.65
+dns-server 19.52.74.131
+exit
+
+ip dhcp pool WIFI
+network 19.52.72.0 255.255.254.0
+default-router 19.52.72.1
+dns-server 19.52.74.131
+exit
+
+ip dhcp pool DOCENTES-ESTUDIANTES
+network 19.52.64.0 255.255.248.0
+default-router 19.52.64.1
+dns-server 19.52.74.131
+exit
+
+ip dhcp pool ACADEMICOS
+network 19.52.75.32 255.255.255.224
+default-router 19.52.75.33
+dns-server 19.52.74.131
+exit
+
+ip route 19.52.74.128 255.255.255.128 19.52.75.98
+ip route 19.52.74.0 255.255.255.128 19.52.75.98
+ip route 19.52.75.0 255.255.255.224 19.52.75.98
+ip route 19.52.75.64 255.255.255.224 19.52.75.98
+ip route 19.52.72.0 255.255.254.0 19.52.75.98
+ip route 19.52.64.0 255.255.248.0 19.52.75.106
+ip route 19.52.75.32 255.255.255.224 19.52.75.106
+ip route 19.52.75.112 255.255.255.248 19.52.75.106
+ip route 19.52.64.0 255.255.248.0 19.52.75.102 10
+ip route 19.52.75.32 255.255.255.224 19.52.75.102 10
+ip route 19.52.75.112 255.255.255.248 19.52.75.102 10
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+
+end
+
+EXPLICACIÓN
+-----------
+1. Configuré hostname y banner.
+2. Asigné las IP de los cuatro enlaces punto a punto.
+3. Reservé direcciones de infraestructura y creé siete pools DHCP; los clientes reciben máscara, gateway y DNS.
+4. Definí rutas estáticas hacia SMC1 y R2; las rutas por R1 tienen distancia administrativa 10 y sirven de respaldo cuando deja de estar disponible la ruta principal.
+5. Definí una ruta por defecto hacia el ISP. La VLAN 999 se reserva para administración estática.
+
+OBSERVACIONES Y CORRECCIONES
+----------------------------
+Se corrigió el error Inconsistent address and mask: 19.52.75.108 no es una red /29 válida. Se usa 19.52.75.112/29, con hosts .113-.118 y broadcast .119.
+
+COMPROBACIÓN RECOMENDADA (no certificada)
+-----------------------------------------
+show ip interface brief
+show ip route
+show ip dhcp pool
+show ip dhcp binding

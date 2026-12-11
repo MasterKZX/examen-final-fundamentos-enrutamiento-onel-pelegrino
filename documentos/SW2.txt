@@ -1,0 +1,169 @@
+PROYECTO FINAL — FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+ITLA | Marcos Guevara | Matrícula 2024-1952
+Equipo: SW2
+
+OBJETIVO
+Conectar la red académica, agregar enlaces con SW1 y establecer el puente raíz primary de STP.
+
+ALCANCE
+Reconstrucción documentada de la configuración realizada o indicada hasta el paso 13 de la guía. No es una exportación de show running-config ni certifica que todos los comandos hayan sido aceptados o que la conectividad haya sido verificada.
+
+PROCESO DE CONFIGURACIÓN
+------------------------
+enable
+configure terminal
+hostname SW2
+banner motd #ACCESO RESTRINGIDO - Marcos Guevara - 2024-1952#
+
+vlan 300
+name Docentes-Estudiantes
+exit
+
+vlan 500
+name Academicos
+exit
+
+vlan 999
+name Admin-Nativa
+exit
+
+vlan 998
+name Parking-Lot
+exit
+
+interface vlan 999
+ip address 19.52.75.117 255.255.255.248
+no shutdown
+exit
+ip default-gateway 19.52.75.113
+
+interface range FastEthernet0/9 , FastEthernet0/17
+switchport mode access
+switchport access vlan 500
+switchport nonegotiate
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+ip dhcp snooping limit rate 15
+no shutdown
+exit
+
+interface range FastEthernet0/5 - 6 , FastEthernet0/20
+switchport mode access
+switchport access vlan 300
+switchport nonegotiate
+switchport port-security
+switchport port-security maximum 2
+switchport port-security mac-address sticky
+switchport port-security violation shutdown
+spanning-tree portfast
+spanning-tree bpduguard enable
+ip dhcp snooping limit rate 15
+no shutdown
+exit
+
+interface GigabitEthernet0/1
+description TRONCAL-HACIA-R2
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+switchport nonegotiate
+ip dhcp snooping trust
+ip arp inspection trust
+no shutdown
+exit
+
+interface range FastEthernet0/23 - 24
+description ETHERCHANNEL-HACIA-SW1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+switchport nonegotiate
+ip dhcp snooping trust
+ip arp inspection trust
+channel-group 1 mode active
+no shutdown
+exit
+
+interface Port-channel1
+description LACP-HACIA-SW1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+switchport nonegotiate
+no shutdown
+exit
+
+spanning-tree vlan 300,500,999 root primary
+
+ip dhcp snooping
+ip dhcp snooping vlan 300,500,999
+no ip dhcp snooping information option
+ip arp inspection vlan 300,500,999
+
+interface range FastEthernet0/1 - 4
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+interface range FastEthernet0/7 - 8
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+interface range FastEthernet0/10 - 16
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+interface range FastEthernet0/18 - 19
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+interface range FastEthernet0/21 - 22
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+interface GigabitEthernet0/2
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+end
+
+EXPLICACIÓN
+-----------
+1. Creé VLAN 300, 500, 999 y 998.
+2. Asigné los puertos de usuarios y la IP de administración de VLAN 999.
+3. Configuré una troncal al router y EtherChannel LACP grupo 1 por Fa0/23-24.
+4. Definí el rol STP primary.
+5. Apliqué port-security (2 MAC, sticky, shutdown), PortFast, BPDU Guard, DHCP Snooping y DAI.
+6. Aislé los puertos no utilizados en VLAN 998 y los deshabilité.
+
+OBSERVACIONES Y CORRECCIONES
+----------------------------
+Se produjo una inconsistencia de VLAN nativa durante la configuración; ambos extremos deben usar VLAN 999. Packet Tracer rechazó ip dhcp snooping trust en Port-channel1; los comandos de confianza se dejaron en las interfaces físicas, no en la lógica. Validar bindings y conectividad antes de dar por confirmada la protección. La PC Docente aparece conectada a Fa0/5 en el diagrama; se incluyó ese puerto en VLAN 300 además de los de la tabla.
+
+COMPROBACIÓN RECOMENDADA (no certificada)
+-----------------------------------------
+show vlan brief
+show interfaces trunk
+show etherchannel summary
+show port-security
+show ip dhcp snooping
+show ip dhcp snooping binding
+show ip arp inspection
+show spanning-tree vlan 300
+show spanning-tree vlan 500
+show spanning-tree vlan 999

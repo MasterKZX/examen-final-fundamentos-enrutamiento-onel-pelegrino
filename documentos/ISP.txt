@@ -1,0 +1,45 @@
+PROYECTO FINAL — FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+ITLA | Marcos Guevara | Matrícula 2024-1952
+Equipo: ISP
+
+OBJETIVO
+Conectar la red interna con el servidor externo Google simulado.
+
+ALCANCE
+Reconstrucción documentada de la configuración realizada o indicada hasta el paso 13 de la guía. No es una exportación de show running-config ni certifica que todos los comandos hayan sido aceptados o que la conectividad haya sido verificada.
+
+PROCESO DE CONFIGURACIÓN
+------------------------
+enable
+configure terminal
+hostname ISP
+banner motd #ACCESO RESTRINGIDO - Marcos Guevara - 2024-1952#
+
+interface GigabitEthernet0/0/0
+description ENLACE-HACIA-R3-DHCP
+ip address 209.165.200.226 255.255.255.248
+no shutdown
+exit
+
+interface GigabitEthernet0/0
+description ENLACE-HACIA-SERVIDOR-GOOGLE
+ip address 8.8.8.1 255.255.255.0
+no shutdown
+exit
+
+ip route 19.52.64.0 255.255.240.0 209.165.200.225
+
+end
+
+EXPLICACIÓN
+-----------
+1. Configuré el enlace hacia R3-DHCP.
+2. Configuré la interfaz de la red 8.8.8.0/24.
+3. Añadí la ruta estática de retorno 19.52.64.0/20 hacia R3-DHCP, que cubre todas las subredes internas del laboratorio. No se necesita NAT en esta topología simulada con ruta de retorno.
+
+COMPROBACIÓN RECOMENDADA (no certificada)
+-----------------------------------------
+show ip interface brief
+show ip route
+ping 209.165.200.225
+ping 8.8.8.8

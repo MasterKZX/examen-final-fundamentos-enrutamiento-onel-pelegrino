@@ -1,0 +1,171 @@
+PROYECTO FINAL — FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+ITLA | Marcos Guevara | Matrícula 2024-1952
+Equipo: SMC1
+
+OBJETIVO
+Enrutamiento de capa 3 entre las VLAN empresariales, administración SSH y agregación de enlaces hacia SW3.
+
+ALCANCE
+Reconstrucción documentada de la configuración realizada o indicada hasta el paso 13 de la guía. No es una exportación de show running-config ni certifica que todos los comandos hayan sido aceptados o que la conectividad haya sido verificada.
+
+PROCESO DE CONFIGURACIÓN
+------------------------
+enable
+configure terminal
+hostname SMC1
+banner motd #ACCESO RESTRINGIDO - Marcos Guevara - 2024-1952#
+
+service password-encryption
+ip domain-name itla.local
+username Admin secret Cisco123
+username 2024-1952 secret Cisco123
+crypto key generate rsa
+1024
+ip ssh version 2
+line vty 0 15
+login local
+transport input ssh
+exit
+ip routing
+
+vlan 2
+name Servidores
+exit
+
+vlan 3
+name Empleados
+exit
+
+vlan 4
+name Finanzas
+exit
+
+vlan 5
+name TI
+exit
+
+vlan 6
+name WIFI
+exit
+
+vlan 7
+name Nativa
+exit
+
+vlan 998
+name Parking-Lot
+exit
+
+interface vlan 2
+ip address 19.52.74.129 255.255.255.128
+ip helper-address 19.52.75.97
+no shutdown
+exit
+
+interface vlan 3
+ip address 19.52.74.1 255.255.255.128
+ip helper-address 19.52.75.97
+no shutdown
+exit
+
+interface vlan 4
+ip address 19.52.75.1 255.255.255.224
+ip helper-address 19.52.75.97
+no shutdown
+exit
+
+interface vlan 5
+ip address 19.52.75.65 255.255.255.224
+ip helper-address 19.52.75.97
+no shutdown
+exit
+
+interface vlan 6
+ip address 19.52.72.1 255.255.254.0
+ip helper-address 19.52.75.97
+no shutdown
+exit
+
+interface GigabitEthernet1/1/1
+description ENLACE-CAPA3-HACIA-R3-DHCP
+no switchport
+ip address 19.52.75.98 255.255.255.252
+no shutdown
+exit
+
+interface range GigabitEthernet1/0/22 - 23
+description ETHERCHANNEL-HACIA-SW3
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+ip dhcp snooping trust
+ip arp inspection trust
+channel-group 2 mode active
+no shutdown
+exit
+
+interface Port-channel2
+description LACP-HACIA-SW3
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2,3,4,5,6,7
+switchport nonegotiate
+no shutdown
+exit
+
+interface GigabitEthernet1/0/24
+description TRONCAL-HACIA-SW4
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 6,7
+switchport nonegotiate
+ip dhcp snooping trust
+ip arp inspection trust
+no shutdown
+exit
+
+spanning-tree vlan 2,3,4,5,6,7 root primary
+
+ip dhcp snooping
+ip dhcp snooping vlan 2,3,4,5,6
+no ip dhcp snooping information option
+ip arp inspection vlan 2,3,4,5,6
+
+interface range GigabitEthernet1/0/1 - 21
+switchport mode access
+switchport access vlan 998
+shutdown
+exit
+
+ip route 19.52.64.0 255.255.248.0 19.52.75.97
+ip route 19.52.75.32 255.255.255.224 19.52.75.97
+ip route 19.52.75.112 255.255.255.248 19.52.75.97
+ip route 0.0.0.0 0.0.0.0 19.52.75.97
+
+end
+
+EXPLICACIÓN
+-----------
+1. Habilité SSH v2 con usuarios locales y claves RSA. Cisco123 es exclusivamente la contraseña de ejemplo del laboratorio.
+2. Habilité ip routing y creé las SVI de las VLAN 2-6 con sus gateways y relay DHCP.
+3. Configuré un puerto enrutado hacia R3-DHCP.
+4. Configuré LACP grupo 2 hacia SW3 y troncal a SW4.
+5. Establecí STP, seguridad de infraestructura y rutas estáticas hacia la red académica y el ISP.
+
+OBSERVACIONES Y CORRECCIONES
+----------------------------
+Se corrigió la ruta de VLAN 999 a 19.52.75.112/29. Se omitieron comandos trust en Port-channel2 porque el simulador los rechazó; se conservaron en puertos físicos. VLAN 6 se asignó a WIFI porque el mandato omitía su número. Si algún control no está soportado por el 3650 simulado, no debe considerarse verificado.
+
+COMPROBACIÓN RECOMENDADA (no certificada)
+-----------------------------------------
+show ip interface brief
+show ip route
+show ip ssh
+show vlan brief
+show interfaces trunk
+show etherchannel summary
+show port-security
+show ip dhcp snooping
+show ip dhcp snooping binding
+show ip arp inspection

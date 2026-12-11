@@ -1,0 +1,33 @@
+PROYECTO FINAL — FUNDAMENTOS DE ENRUTAMIENTO (TI-202)
+ITLA | Marcos Guevara | Matrícula 2024-1952
+Equipo: FTP
+
+OBJETIVO
+Servidor FTP en VLAN 2.
+
+ALCANCE
+Reconstrucción documentada de la configuración realizada o indicada hasta el paso 13 de la guía. No es una exportación de show running-config ni certifica que todos los comandos hayan sido aceptados o que la conectividad haya sido verificada.
+
+PROCESO DE CONFIGURACIÓN
+------------------------
+1. Seleccionar el servidor FTP.
+2. Desktop > IP Configuration > Static.
+3. Introducir:
+   IP Address: 19.52.74.132
+   Subnet Mask: 255.255.255.128
+   Default Gateway: 19.52.74.129
+   DNS Server: 19.52.74.131
+
+EXPLICACIÓN
+-----------
+La IP estática mantiene una dirección conocida y evita conflictos con DHCP. La máscara define la subred local; el gateway comunica redes diferentes y el DNS resuelve nombres. No se utiliza CLI en estos servidores.
+
+OBSERVACIONES Y CORRECCIONES
+----------------------------
+La puesta en servicio de FTP y las cuentas de usuario no se verificaron.
+
+COMPROBACIÓN RECOMENDADA (no certificada)
+-----------------------------------------
+Desktop > Command Prompt
+ipconfig /all
+ping 19.52.74.129
